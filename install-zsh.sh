@@ -278,6 +278,25 @@ if [ "$CACHY" = yes ]; then
         git clone --depth 1 https://github.com/romkatv/powerlevel10k.git "$CUSTOM/themes/powerlevel10k"
     fi
     sudo apt update   # builds the command-not-found database
+
+    # Apply the prompt style automatically (no setup wizard)
+    if [ -f "$HOME/.p10k.zsh" ]; then
+        cp "$HOME/.p10k.zsh" "$HOME/.p10k.zsh.backup.$(date +%Y%m%d-%H%M%S)"
+    fi
+    cp "$CUSTOM/themes/powerlevel10k/config/p10k-rainbow.zsh" "$HOME/.p10k.zsh"
+
+    # Font for the prompt icons
+    FONTS="$HOME/.local/share/fonts"
+    mkdir -p "$FONTS"
+    for style in Regular Bold Italic "Bold Italic"; do
+        font="MesloLGS NF $style.ttf"
+        if [ ! -f "$FONTS/$font" ]; then
+            curl -fsSL -o "$FONTS/$font" \
+                "https://github.com/romkatv/powerlevel10k-media/raw/master/${font// /%20}" \
+                || echo "Could not download $font"
+        fi
+    done
+    if command -v fc-cache >/dev/null 2>&1; then fc-cache -f "$FONTS"; fi
 fi
 
 if [ "$CACHY" = no ] && [ -n "$THEME" ] && [ "$THEME" != random ] \
@@ -402,6 +421,9 @@ if ask "Use Zsh by default when you open Konsole?"; then
     set_key "$PROFILES/Zsh.profile" General Name Zsh
     set_key "$PROFILES/Zsh.profile" General Command "$ZSH_PATH"
     set_key "$PROFILES/Zsh.profile" General Parent FALLBACK/
+    if [ "$CACHY" = yes ]; then
+        set_key "$PROFILES/Zsh.profile" Appearance Font "MesloLGS NF,11,-1,5,50,0,0,0,0,0"
+    fi
     set_key "$KONSOLERC" "Desktop Entry" DefaultProfile Zsh.profile
 
     echo "Done! Close all Konsole windows, then open Konsole again."
