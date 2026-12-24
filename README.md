@@ -22,8 +22,6 @@ An interactive Bash script that installs Zsh with [Oh My Zsh](https://ohmyz.sh/)
 Replace `USERNAME/REPO` with this repository's path:
 
 ```bash
-git clone https://github.com/USERNAME/REPO.git
-cd REPO
 bash install-zsh.sh
 ```
 
