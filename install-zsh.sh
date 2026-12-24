@@ -159,7 +159,8 @@ uninstall() {
             # apt shows the list and asks before removing
             if [ "${#packages[@]}" -eq 0 ] || sudo apt purge "${packages[@]}"; then
                 rm -rf "$HOME/.oh-my-zsh" "$HOME/.zshrc" "$HOME/.zshrc.removed" \
-                       "$HOME/.zshenv" "$HOME/.zsh_history" "$HOME"/.zcompdump*
+                       "$HOME/.zshenv" "$HOME/.zsh_history" "$HOME"/.zcompdump* \
+                       "$HOME/.p10k.zsh"
                 echo "Zsh removed."
             else
                 echo "Package removal cancelled, your Zsh files were kept."
@@ -200,6 +201,13 @@ esac
 
 # ---------- Choices (nothing is installed yet) ----------
 echo
+CACHY=no
+AUTOCOMPLETE=no
+if ask "Use the CachyOS-style setup (Powerlevel10k, fzf, history search)?"; then
+    CACHY=yes
+    AUTOSUGGEST=yes; HIGHLIGHT=yes; GIT=yes; SUDOPLUGIN=yes
+    THEME=powerlevel10k/powerlevel10k
+else
 echo "Choose what to enable:"
 AUTOSUGGEST=no; HIGHLIGHT=no; AUTOCOMPLETE=no; GIT=no; SUDOPLUGIN=no
 
@@ -223,6 +231,8 @@ select THEME in "${THEMES[@]}"; do
 done
 
 echo
+fi
+
 echo "Theme:            ${THEME:-none}"
 echo "Suggestions:      $AUTOSUGGEST"
 echo "Highlighting:     $HIGHLIGHT"
@@ -248,6 +258,7 @@ for pkg in "${PACKAGES[@]}"; do
         echo "$pkg" >> "$STATE/new-packages"
     fi
 done
+[ "$CACHY" = yes ] && PACKAGES+=(fzf command-not-found fonts-powerline)
 sudo apt update
 sudo apt install -y "${PACKAGES[@]}"
 if [ -f "$STATE/new-packages" ]; then
@@ -262,7 +273,14 @@ if [ ! -d "$HOME/.oh-my-zsh" ]; then
 fi
 CUSTOM="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
 
-if [ -n "$THEME" ] && [ "$THEME" != random ] \
+if [ "$CACHY" = yes ]; then
+    if [ ! -d "$CUSTOM/themes/powerlevel10k" ]; then
+        git clone --depth 1 https://github.com/romkatv/powerlevel10k.git "$CUSTOM/themes/powerlevel10k"
+    fi
+    sudo apt update   # builds the command-not-found database
+fi
+
+if [ "$CACHY" = no ] && [ -n "$THEME" ] && [ "$THEME" != random ] \
    && [ ! -f "$HOME/.oh-my-zsh/themes/$THEME.zsh-theme" ] \
    && [ ! -f "$CUSTOM/themes/$THEME.zsh-theme" ]; then
     echo "Theme '$THEME' not found, using robbyrussell."
@@ -285,6 +303,51 @@ if [ "$AUTOCOMPLETE" = yes ]; then
     fi
 fi
 
+write_cachy_zshrc() {
+    cat <<'ZSHRC'
+# Instant prompt (keep at the top)
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME="powerlevel10k/powerlevel10k"
+DISABLE_MAGIC_FUNCTIONS="true"      # faster, cleaner pasting
+ENABLE_CORRECTION="true"
+COMPLETION_WAITING_DOTS="true"
+plugins=(git sudo fzf extract command-not-found)
+source "$ZSH/oh-my-zsh.sh"
+
+# History
+HISTSIZE=50000
+SAVEHIST=50000
+setopt HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE SHARE_HISTORY
+
+# Colored man page headings
+export LESS_TERMCAP_md=$'\e[1;32m'
+export LESS_TERMCAP_me=$'\e[0m'
+
+# Aliases
+alias c='clear'
+alias update='sudo apt update && sudo apt full-upgrade'
+alias cleanup='sudo apt autoremove --purge'
+alias jctl='journalctl -p 3 -xb'
+alias make='make -j$(nproc)'
+
+# Suggestions, highlighting, then history search (order matters)
+source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+source "$ZSH/plugins/history-substring-search/history-substring-search.zsh"
+bindkey '^[[A' history-substring-search-up
+bindkey '^[[B' history-substring-search-down
+bindkey '^[OA' history-substring-search-up
+bindkey '^[OB' history-substring-search-down
+
+# Run "p10k configure" to change the prompt
+[[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
+ZSHRC
+}
+
 echo "[3/4] Configuring Zsh..."
 if [ -f "$HOME/.zshrc" ]; then
     BACKUP="$HOME/.zshrc.backup.$(date +%Y%m%d-%H%M%S)"
@@ -292,6 +355,9 @@ if [ -f "$HOME/.zshrc" ]; then
     echo "Old config saved to $BACKUP"
 fi
 
+if [ "$CACHY" = yes ]; then
+    write_cachy_zshrc > "$HOME/.zshrc"
+else
 {
     echo 'export ZSH="$HOME/.oh-my-zsh"'
     echo "ZSH_THEME=\"$THEME\""
@@ -307,6 +373,7 @@ fi
         echo "source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
     fi
 } > "$HOME/.zshrc"
+fi
 
 echo "[4/4] Installation complete."
 
