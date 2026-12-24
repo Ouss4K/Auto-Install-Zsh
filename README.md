@@ -6,6 +6,7 @@ An interactive Bash script that installs Zsh with [Oh My Zsh](https://ohmyz.sh/)
 
 - Choose what to enable before anything is installed
 - Pick a theme from a menu
+- Optional CachyOS-style preset: Powerlevel10k, fzf, history search and `apt` aliases
 - Optionally make Zsh the default in Konsole
 - Back up your existing `.zshrc`
 - Uninstall mode, with optional full removal of Zsh
@@ -19,9 +20,9 @@ An interactive Bash script that installs Zsh with [Oh My Zsh](https://ohmyz.sh/)
 
 ## Installation
 
-Replace `USERNAME/REPO` with this repository's path:
-
 ```bash
+git clone https://github.com/Ouss4K/Auto-Install-Zsh.git
+cd Auto-Install-Zsh
 bash install-zsh.sh
 ```
 
@@ -37,6 +38,10 @@ Do **not** run the script with `sudo`. It asks for your password when needed.
 | Git plugin | Adds Git aliases |
 | Sudo plugin | Press `Esc` twice to add `sudo` |
 | Konsole default | Sets Zsh as your login shell and Konsole profile |
+
+## CachyOS-style preset
+
+Inspired by [cachyos-zsh-config](https://github.com/CachyOS/cachyos-zsh-config) and adapted for Debian and Ubuntu. It installs Powerlevel10k, fzf, autosuggestions, syntax highlighting, history substring search and command-not-found. Run `p10k configure` to change the prompt.
 
 ## Themes
 
