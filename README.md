@@ -64,12 +64,4 @@ The last step runs `sudo apt remove zsh` if Zsh is still installed. `apt` asks f
 
 **Zsh was not removed because an account still uses it.** Let the script switch that account to Bash, or do it yourself:
 
-```bash
-sudo chsh -s /bin/bash root
-```
-
-**Konsole still opens the old shell.** Close all Konsole windows and reopen it. If needed, check **Settings → Manage Profiles**, or log out and back in.
-
-## Disclaimer
-
-This script changes your shell configuration and installs packages. Read it before running it, and try it in a virtual machine first.
+sudo apt remove zsh
